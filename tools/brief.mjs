@@ -15,6 +15,7 @@ import { BRIEF, BRIEF_TOMORROW, fromOldBrief } from './data.mjs';
 import { isForDay } from './pending.mjs';
 import { hasMail, importantMail as isImportant, inboxOf, isMail, MAILBOX_NAMES, mailCounts, MAIL_SOURCES } from './mail.mjs';
 import { load as loadReminders, prepareReminders } from './sources/merora.mjs';
+import { withoutAds } from './sources/gmail.mjs';
 import { directAvailable } from './merora.mjs';
 import { BRIEF_LENGTHS, getBriefLength, meroraLive, loadSettings, rulesForModel, profile, shouldMentionRings, shouldMentionWeather, forms, language } from './settings.mjs';
 import { MAX_TITLE, MAX_LINES, MAX_PAGES, MAX_BOX, shorten, hasTodayTime, sortLines, minutesToday } from './lines.mjs';
@@ -258,8 +259,14 @@ export function dayTiles(sourceData, now, { tomorrow = false } = {}) {
     else {
       const timed = items.filter((z) => z.kind === 'today' || z.kind === 'today_past');
       const left = items.filter((z) => z.kind === 'today').length;
-      const caption = !timed.length ? tr('nothingTimed') : tomorrow ? tr('timedTomorrow') : left ? tr('remaining', { count: left }) : tr('allDone');
-      tiles.push({ ...base, value: String(timed.length), caption });
+      // Nesplněné z dřívějška jsou v seznamu dne taky, dlaždice je počítá s nimi, ať sedí se seznamem
+      // (Riccardo 10. 12.: „mám tam 5 připomínek a píše to 4“). Zítřek je bez nich.
+      const earlier = tomorrow ? 0 : items.filter((z) => z.kind === 'overdue').length;
+      const caption = !timed.length && !earlier ? tr('nothingTimed')
+        : tomorrow ? tr('timedTomorrow')
+        : earlier ? (left ? tr('remainingEarlier', { count: left, earlier }) : tr('onlyEarlier', { count: earlier }))
+        : left ? tr('remaining', { count: left }) : tr('allDone');
+      tiles.push({ ...base, value: String(timed.length + earlier), caption });
     }
   }
   if ('calendar' in sourceData) {
@@ -339,7 +346,7 @@ export function mailBoxes(inbox, chosen, now, { tomorrow = false } = {}) {
       // Schránka, u které nejde poznat přečtené (Outlook přes konektor): nejsou to „nepřečtené“.
       title: tr(inbox.unreadKnown === false ? 'recentMails' : 'unreadMails'),
       value: inbox.more ? `${inbox.count}+` : String(inbox.count),
-      caption: inbox.missing?.length && !urgentCount ? tr('mailboxMissing', { name: MAILBOX_NAMES[inbox.missing[0]] }) : !inbox.count ? tr('nothingNew') : urgentCount ? tr('urgentCount', { count: urgentCount }) : count ? tr('importantCount', { count }) : tr(inbox.unreadKnown === false ? 'lastTwoDays' : 'nothingImportant'),
+      caption: inbox.missing?.length && !urgentCount ? tr('mailboxMissing', { name: MAILBOX_NAMES[inbox.missing[0]] }) : withoutAds(!inbox.count ? tr('nothingNew') : urgentCount ? tr('urgentCount', { count: urgentCount }) : count ? tr('importantCount', { count }) : tr(inbox.unreadKnown === false ? 'lastTwoDays' : 'nothingImportant')),
       ...(urgentCount ? { captionTone: 'fired' } : {}),
     },
     mails,

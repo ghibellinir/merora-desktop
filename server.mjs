@@ -1408,8 +1408,8 @@ async function api(req, res, pathname) {
     return true;
   }
   if (pathname === '/api/dialog/problem' && post) {
-    const { code } = await readBody(req);
-    dialog.problem(String(code ?? '').slice(0, 40));
+    const { code, device } = await readBody(req);
+    dialog.problem(String(code ?? '').slice(0, 40), String(device ?? '').slice(0, 80));
     json(res, 200, {});
     return true;
   }

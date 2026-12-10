@@ -178,7 +178,12 @@ async function hotkey() {
       return console.log('Klávesu ⌥M přeskakuju: chybí Command Line Tools (xcode-select --install). M v okně Merory funguje i bez nich.');
     }
     mkdirSync(MERI, { recursive: true });
-    execFileSync('swiftc', ['-O', join(ROOT, 'tools', 'hotkey.swift'), '-o', `${program}.new`], { stdio: 'inherit' });
+    // Na Macu s Apple čipem vždycky nativně. Node přenesený z Intelu (Průvodce přenosem dat) běží přes Rosettu
+    // a swiftc spuštěný z něj by klávesu postavil zase pro Intel (Riccardo 3. 12.: nový Mac M5).
+    const appleSilicon = spawnSync('sysctl', ['-n', 'hw.optional.arm64'], { encoding: 'utf8' }).stdout?.trim() === '1';
+    const swiftc = ['swiftc', '-O', join(ROOT, 'tools', 'hotkey.swift'), '-o', `${program}.new`];
+    if (appleSilicon) execFileSync('arch', ['-arm64', ...swiftc], { stdio: 'inherit' });
+    else execFileSync(swiftc[0], swiftc.slice(1), { stdio: 'inherit' });
     renameSync(`${program}.new`, program);
     await launchdStart(service, { program: [program], throttle: 30, log: join(MERI, 'hotkey.log') });
     return console.log('⌥M teď v jakékoli aplikaci zapne a vypne mikrofon Meri. Log: ~/.meri/hotkey.log');
@@ -208,6 +213,18 @@ async function install() {
     throw new Error('Nenašla jsem Claude Code. Nainstaluj ho, jednou se v terminálu přihlas příkazem „claude“ a spusť instalaci znovu.');
   }
   console.log(`Claude Code: ${claude.stdout.trim()}`);
+  // Nainstalovaný nestačí, musí být i přihlášený (po přenosu na nový Mac nebývá). Starší Claude Code „auth status“
+  // nezná, tam se kontrola přeskočí.
+  const auth = spawnSync(claudePath(), ['auth', 'status'], { encoding: 'utf8', windowsHide: true });
+  let loggedIn = null;
+  try {
+    loggedIn = JSON.parse(auth.stdout).loggedIn;
+  } catch {
+    // jiný výstup: nevíme, pokračuje se
+  }
+  if (loggedIn === false) {
+    throw new Error('Claude Code není přihlášený. Spusť v terminálu „claude auth login“, přihlas se a spusť instalaci znovu.');
+  }
   await background();
   await hotkey();
   console.log(`\nHotovo. Otevírám Meroru v Chromu: ${MERI_URL}`);

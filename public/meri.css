@@ -66,6 +66,7 @@ body.no-cursor { cursor: none; }
 .app-right { display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 0; }
 .app-head { flex: none; height: 92px; display: flex; align-items: center; gap: 24px; padding: 0 6px; }
 .app-head .greeting { flex: 1; min-width: 0; }
+/* Velikost písma pozdravu dolaďuje fitGreeting v app.js, ať se vejde celý. */
 .app-head h1 { margin: 0; font-size: 52px; line-height: 60px; font-weight: 800; letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-head .date { font-size: 24px; line-height: 30px; color: var(--ink-2); white-space: nowrap; }
 /* Přepínač Dnes / Zítra v hlavičce vedle data, ať pozdrav zůstane celý. */
@@ -146,7 +147,8 @@ body.no-cursor { cursor: none; }
 .panel .loading-note { display: flex; align-items: center; gap: 12px; font-size: 22px; line-height: 28px; color: var(--ink-2); }
 
 /* Panel se seznamem (chyby, maily) */
-.panel { flex: 1; min-height: 0; padding: 18px 24px; border-radius: 24px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+/* Obsah panelu začíná nahoře: nadpis a hned pod ním první položka (Riccardo 10. 12.: jeden důležitý mail visel uprostřed). */
+.panel { flex: 1; min-height: 0; padding: 18px 24px; border-radius: 24px; display: flex; flex-direction: column; justify-content: flex-start; gap: 16px; }
 .panel .heading { display: flex; align-items: center; gap: 10px; font-size: 20px; line-height: 26px; color: var(--ink-2); }
 .panel .heading .tile { width: 34px; height: 34px; border-radius: 10px; }
 .panel .item { display: flex; flex-direction: column; gap: 4px; }

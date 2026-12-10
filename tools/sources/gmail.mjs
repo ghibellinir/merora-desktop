@@ -33,6 +33,9 @@ export const isBulk = (address) => BULK_SENDER.test(address ?? '');
 // Reklamy jen tehdy, když si je člověk výslovně přeje ve vlastních pravidlech („chci i reklamy a newslettery“).
 const plain = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 export const wantsAds = (rules = ownRules()) => /reklam|newslett|propagac/.test(plain(rules.join(' ')));
+// Číslo mailů na dlaždici je bez reklam a newsletterů, Gmail jich ukazuje víc. Popisek to řekne, ať se čísla
+// nezdají špatně (Riccardo 10. 12.: „Merora desktop mi píše 7 emailů … gmail píše 14“).
+export const withoutAds = (caption) => (wantsAds() ? caption : tr('withoutAds', { caption }));
 // all: nepřečtené, lists: s odkazem na odhlášení, starred: s hvězdičkou nebo označené jako důležité (štítky
 // se můžou změnit i bez nové zprávy, proto se ptá pokaždé znovu).
 export const mailQueries = (ads = wantsAds()) =>

@@ -220,6 +220,10 @@ export class Listener {
     addEventListener('focus', () => {
       if (this.enabled && !this.holding) this.claim(true);
     });
+    this.track = null; // otevřený mikrofon (openMic), jen během poslechu
+    this.opening = null;
+    this.silent = false; // ohlášený tichý mikrofon
+    navigator.mediaDevices?.addEventListener('devicechange', () => this.restartOnNewMic());
   }
 
   turnOn() {
@@ -287,6 +291,84 @@ export class Listener {
     const r = this.r;
     this.r = null;
     r?.abort();
+    this.track?.stop();
+    this.track = null;
+  }
+
+  // Mikrofon pro rozpoznávání vybírá okno samo: výchozí vstup systému (macOS Nastavení › Zvuk › Vstup, ve Windows
+  // výchozí záznamové zařízení), otevřený jen po dobu poslechu. Bez toho Chrome vezme zařízení ze svého pořadí, a to
+  // bývá virtuální bez zvuku: na novém Macu „Microsoft Teams Audio Device“, Meri neslyšela nic a nic nehlásila,
+  // ani když Riccardo v nastavení Chromu vybral Výchozí (4. 12.). Rozpoznávání dostane stopu přes start(track).
+  openMic() {
+    if (this.track?.readyState === 'live') return Promise.resolve(this.track);
+    this.opening ??= (async () => {
+      let stream = null;
+      for (const audio of [{ deviceId: { exact: 'default' } }, true]) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio });
+          break;
+        } catch {
+          // bez zařízení „default“ (jiný prohlížeč): jakýkoli mikrofon, jinak rozpoznávání bez stopy jako dřív
+        }
+      }
+      const track = stream?.getAudioTracks()[0] ?? null;
+      if (!track) return null;
+      // Poslech se mezitím vypnul: mikrofon hned zavřít, ať nesvítí.
+      if (!this.enabled || !this.holding) {
+        track.stop();
+        return null;
+      }
+      this.track = track;
+      this.checkSilence(track);
+      return track;
+    })().finally(() => {
+      this.opening = null;
+    });
+    return this.opening;
+  }
+
+  // Připojená nebo odpojená sluchátka (AirPody) mění výchozí vstup: poslech se pustí znovu s novým mikrofonem.
+  // Jen když je výchozí opravdu jiný než otevřený: samotné otevření mikrofonu AirPodů hlásí změnu zařízení taky.
+  async restartOnNewMic() {
+    if (!this.enabled || !this.holding || !this.r) return;
+    const current = this.track?.readyState === 'live' ? this.track.getSettings().groupId : null;
+    if (current) {
+      const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+      const systemDefault = devices.find((d) => d.kind === 'audioinput' && d.deviceId === 'default');
+      if (!systemDefault || systemDefault.groupId === current) return;
+      if (!this.enabled || !this.holding || !this.r) return;
+    }
+    this.silent = false;
+    this.stopRecognition();
+    this.dead = false;
+    this.onProblem('ok');
+    this.startService();
+  }
+
+  // Virtuální zařízení (Teams, Zoom, BlackHole) bez hovoru posílá přesné nuly, skutečný mikrofon má vždycky aspoň
+  // šum. Tři vteřiny samých nul = hláška s názvem zařízení, ať Meri jen nemlčí. Rozpoznávání mezitím běží dál.
+  async checkSilence(track) {
+    let ctx = null;
+    try {
+      ctx = new AudioContext();
+      if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 500))]);
+      if (ctx.state !== 'running') return; // bez běžícího zvuku se ticho poznat nedá: raději nic nehlásit
+      const analyser = ctx.createAnalyser();
+      ctx.createMediaStreamSource(new MediaStream([track])).connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+      for (let i = 0; i < 30; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        if (this.track !== track) return;
+        analyser.getFloatTimeDomainData(samples);
+        if (samples.some((v) => v !== 0)) return;
+      }
+      this.silent = true;
+      this.onProblem('silent', track.label);
+    } catch {
+      // prohlížeč bez Web Audio: ticho se nekontroluje
+    } finally {
+      ctx?.close();
+    }
   }
 
   // Nejdřív povolení mikrofonu, pak teprve rozpoznávání. Jinak hlásí „not-allowed“ ve chvíli, kdy se Chrome
@@ -330,6 +412,10 @@ export class Listener {
     r.interimResults = true;
     r.onresult = (e) => {
       if (this.r !== r) return;
+      if (this.silent) {
+        this.silent = false;
+        this.onProblem('ok'); // slyší: hláška o tichém mikrofonu byla planá
+      }
       let text = '';
       let finished = false;
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -352,11 +438,16 @@ export class Listener {
       }, 200);
     };
     this.r = r;
-    try {
-      r.start();
-    } catch (err) {
-      console.warn(err);
-    }
+    this.openMic().then((track) => {
+      if (this.r !== r) return; // mezitím vypnuto nebo nahrazeno
+      try {
+        // Starší Chrome stopu přeskočí a vezme mikrofon sám, jako dřív.
+        if (track) r.start(track);
+        else r.start();
+      } catch (err) {
+        console.warn(err);
+      }
+    });
   }
 }
 

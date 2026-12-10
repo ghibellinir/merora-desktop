@@ -97,6 +97,7 @@ addTexts({
     dlg_micOffline: 'Bez internetu tě neslyším.',
     dlg_micUnsupported: 'Tenhle prohlížeč poslouchat neumí.',
     dlg_micBroken: 'Poslech teď nefunguje.',
+    dlg_micSilent: 'Z mikrofonu „{device}“ nejde žádný zvuk. Vyber jiný vstup v nastavení zvuku v systému.',
   },
   en: {
     dlg_goodbye: "You're welcome. If you need anything, just say.",
@@ -153,6 +154,7 @@ addTexts({
     dlg_micOffline: "I can't hear you without internet.",
     dlg_micUnsupported: "This browser can't listen.",
     dlg_micBroken: "Listening isn't working right now.",
+    dlg_micSilent: 'No sound is coming from the microphone “{device}”. Pick another input in your system sound settings.',
   },
 });
 const english = () => language() === 'en';
@@ -206,9 +208,10 @@ const PROBLEM_TEXTS = {
   'audio-capture': 'dlg_micMissing',
   network: 'dlg_micOffline',
   unsupported: 'dlg_micUnsupported',
+  silent: 'dlg_micSilent', // okno: z mikrofonu jdou jen nuly (virtuální zařízení), device = jeho název
 };
 
-const problemText = (code) => tr(PROBLEM_TEXTS[code] ?? 'dlg_micBroken');
+const problemText = (code, device) => tr(PROBLEM_TEXTS[code] ?? 'dlg_micBroken', { device: device || '?' });
 
 // Telefon si budík naplánuje sám, až se o změně dozví. Po připojení přes OAuth server hlídá, jestli ji převzal
 // (server.mjs watchPhone), a když ne, Meri to řekne sama (sayPhoneNotice), u brzké připomínky dřív. Odpověď
@@ -1091,14 +1094,14 @@ export class Dialog {
   }
 
   // Hláška z poslechu (třeba mikrofon bez povolení). Kód „ok“: mikrofon zase funguje, hláška zmizí.
-  problem(code) {
+  problem(code, device = '') {
     if (!this.v) return;
     if (code === 'ok') {
       if (this.v.problem) this.setView({ ...this.v, problem: undefined });
       return;
     }
-    console.error(`Dialog: poslech hlásí ${code}`);
-    this.setView({ ...this.v, problem: problemText(code) });
+    console.error(`Dialog: poslech hlásí ${code}${device ? ` (${device})` : ''}`);
+    this.setView({ ...this.v, problem: problemText(code, device) });
   }
 
   // Ve videu je pořád ráno, ať jde přesouvat na dnešní časy v kteroukoli denní dobu.

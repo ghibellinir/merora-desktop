@@ -26,6 +26,13 @@ export function claudePath() {
   return candidates.find((k) => existsSync(k)) ?? name;
 }
 
+// Claude Code bez přihlášení odpoví výsledkem s chybou „Not logged in · Please run /login“ (třeba na novém Macu,
+// kam se přihlášení z klíčenky nepřeneslo, Riccardo 3. 12.). Uživatel pak dostane hlášku, co udělat, ne „kód 1“.
+function loginMissing(j) {
+  if (j?.error === 'authentication_failed') return true;
+  return Boolean(j?.is_error) && /not logged in|\/login/i.test(String(j.result ?? ''));
+}
+
 // Rozhovor: jeden proces běží pořád, takže další věta neplatí rozběh a pamatuje si, co zaznělo.
 // Bez nástrojů a bez služeb. Co se opravdu stane, rozhoduje a hlídá kód, ne model.
 // Bezpečný režim Claude Code (CLAUDE_CODE_SAFE_MODE): bez hooků, pluginů, CLAUDE.md a dalších vlastních
@@ -66,6 +73,7 @@ export class Conversation {
         pool = pool.slice(i + 1);
         try {
           const j = JSON.parse(line);
+          if (loginMissing(j)) this.loginError = true;
           if (j.type === 'result') this.reply(j.structured_output);
         } catch {
           // Jiný než JSON řádek nás nezajímá.
@@ -87,11 +95,12 @@ export class Conversation {
     this.waiting = null;
     clearTimeout(c.timer);
     if (result) c.finished(result);
-    else c.failed(new Error(tr('claudeNoResult')));
+    else c.failed(new Error(tr(this.loginError ? 'claudeNotLoggedIn' : 'claudeNoResult')));
   }
 
   ask(text, limitMs = 45_000) {
     return new Promise((finished, failed) => {
+      if (!this.alive && this.loginError) return failed(new Error(tr('claudeNotLoggedIn')));
       if (!this.alive || this.waiting) return failed(new Error(tr('claudeBusy')));
       const timer = setTimeout(() => {
         this.waiting = null;
@@ -145,13 +154,15 @@ export function askClaude({ prompt, schema, model, services = [], system, limitM
     });
     p.on('close', (code) => {
       clearTimeout(timer);
+      let j = null;
       try {
-        const j = JSON.parse(output);
-        if (j.is_error || !j.structured_output) throw new Error('bez výsledku');
-        finished(j.structured_output);
+        j = JSON.parse(output);
       } catch {
-        failed(new Error(tr('claudeNoResultCode', { code })));
+        // bez JSON: chyba níž
       }
+      if (j && !j.is_error && j.structured_output) finished(j.structured_output);
+      else if (loginMissing(j)) failed(new Error(tr('claudeNotLoggedIn')));
+      else failed(new Error(tr('claudeNoResultCode', { code })));
     });
     p.stdin.end(prompt);
   });
@@ -224,6 +235,7 @@ export function withTool({ prompt, services, schema = null, model = 'haiku', max
     let pool = '';
     const call = new Map(); // id volání → { nastroj, vstup, obsah, chyba }
     let output = null;
+    let loginError = false;
     const timer = setTimeout(() => {
       p.kill();
       failed(new Error(tr('claudeTimeout')));
@@ -240,6 +252,7 @@ export function withTool({ prompt, services, schema = null, model = 'haiku', max
         } catch {
           continue;
         }
+        if (loginMissing(j)) loginError = true;
         if (j.type === 'result') output = j.structured_output ?? null;
         for (const block of j.message?.content ?? []) {
           if (block.type === 'tool_use' && services.includes(block.name)) {
@@ -261,6 +274,7 @@ export function withTool({ prompt, services, schema = null, model = 'haiku', max
     });
     p.on('close', (code) => {
       clearTimeout(timer);
+      if (loginError && output === null && !call.size) return failed(new Error(tr('claudeNotLoggedIn')));
       finished({ output, code, call: [...call.values()].filter((v) => v.content !== null) });
     });
     p.stdin.end(prompt);

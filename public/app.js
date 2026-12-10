@@ -164,6 +164,23 @@ stage.innerHTML = `
   </div>`;
 
 const $ = (id) => document.getElementById(id);
+// Pozdrav se vejde vždycky celý. V hlavičce vedle počasí se srážkami a hodin na něj zbývá i jen kolem 400 px,
+// „Dobré odpoledne, Riki.“ jich v plné velikosti chce 560 (Riccardo 10. 12.: „Dobré odpoledn…“). Písmo se
+// zmenšuje po 2 px, nejvýš na 34 px; teprve ještě delší pozdrav dostane tři tečky.
+const GREETING_MAX = 52;
+const GREETING_MIN = 34;
+function fitGreeting() {
+  const h1 = stage.querySelector('.app-head h1');
+  if (!h1) return;
+  let size = GREETING_MAX;
+  h1.style.fontSize = '';
+  while (h1.scrollWidth > h1.clientWidth && size > GREETING_MIN) {
+    size -= 2;
+    h1.style.fontSize = `${size}px`;
+  }
+}
+fitGreeting();
+document.fonts?.ready.then(fitGreeting); // písmo se může načíst až po prvním vykreslení
 const neuron = createNeuron($('neuron'));
 const bubble = $('bubble');
 const collectSentences = () => Object.fromEntries([...bubble.querySelectorAll('[data-sentence]')].map((el) => [el.dataset.sentence, el]));
@@ -193,7 +210,7 @@ $('neuron').style.opacity = '1'; // až s načtenými obrázky, ať se nesklád�
 // Co rozpoznávání řeči slyšelo, jde rovnou do rozhovoru. Na obrazovce se neukazuje: píše to nepřesně,
 // ale Meri pochopí, co chceš.
 const onText = (text, finished) => dialogPost('heard', { text, finished });
-const listener = new Listener({ onText, onProblem: (code) => dialogPost('problem', { code }) });
+const listener = new Listener({ onText, onProblem: (code, device) => dialogPost('problem', { code, device }) });
 const withoutMic = params.has('nomic'); // jen pro zkoušky
 // Zkoušky bez mikrofonu: window.__meri.heard('jak to dnes vypadá')
 window.__meri = { get tl() { return tl; }, voice, reaction, heard: (text, finished = true) => onText(text, finished) };
@@ -440,6 +457,7 @@ function showWeather(p) {
   if (!p || !card || JSON.stringify(p) === weatherSignature) return;
   weatherSignature = JSON.stringify(p);
   card.innerHTML = weatherContent(p);
+  fitGreeting(); // srážky na kartě ubírají pozdravu místo
 }
 
 // Přepínač je v hlavičce, která se s novými daty překreslí: kliky se chytají na celém okně.
@@ -624,6 +642,7 @@ async function takeNewData() {
   sentences = collectSentences();
   sentence = null;
   $('app-right').innerHTML = rightHtml();
+  fitGreeting();
   revealed = [...stage.querySelectorAll('.r')];
   openedAt = calm ? -1e6 : performance.now() / 1000;
   if (calm) for (const el of revealed) el.style.opacity = '1';

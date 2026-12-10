@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { askClaude } from '../ai.mjs';
 import { getBriefLength, loadSettings, shouldMentionRings, shouldMentionWeather, saveSettings, ownRules, language } from '../settings.mjs';
 import { tr } from '../i18n.mjs';
-import gmail from './gmail.mjs';
+import gmail, { withoutAds } from './gmail.mjs';
 import calendar from './calendar.mjs';
 import merora from './merora.mjs';
 import weather from './weather.mjs';
@@ -113,7 +113,7 @@ function withoutMailbox(data, disabled) {
       : {
           ...plain,
           value: inbox.more ? `${inbox.count}+` : String(inbox.count),
-          caption: !inbox.count ? tr('nothingNew') : urgent ? tr('urgentCount', { count: urgent }) : important ? tr('importantCount', { count: important }) : tr('nothingImportant'),
+          caption: withoutAds(!inbox.count ? tr('nothingNew') : urgent ? tr('urgentCount', { count: urgent }) : important ? tr('importantCount', { count: important }) : tr('nothingImportant')),
           ...(urgent ? { captionTone: 'fired' } : {}),
         };
   return {
