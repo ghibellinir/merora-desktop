@@ -210,25 +210,25 @@ async function install() {
   if (version < 20) throw new Error(`Merora Desktop potřebuje Node 20 nebo novější, máš ${process.versions.node}.`);
   const claude = spawnSync(claudePath(), ['--version'], { encoding: 'utf8', windowsHide: true });
   if (claude.status !== 0) {
-    throw new Error('Nenašla jsem Claude Code. Nainstaluj ho, jednou se v terminálu přihlas příkazem „claude“ a spusť instalaci znovu.');
+    throw new Error('Nenašla jsem Claude Code (příkaz „claude“). Nainstaluj ho a spusť instalaci znovu, přihlásit ho není potřeba.');
   }
   console.log(`Claude Code: ${claude.stdout.trim()}`);
-  // Nainstalovaný nestačí, musí být i přihlášený (po přenosu na nový Mac nebývá). Starší Claude Code „auth status“
-  // nezná, tam se kontrola přeskočí.
+  // Nepřihlášený Claude instalaci nezastaví: přihlásí se tlačítkem v okně Merory (úvod, krok Claude), bez terminálu
+  // (Riccardo 10. 12. 2026 po zkoušce na Windows). Starší Claude Code „auth status“ nezná, pak nevíme.
   const auth = spawnSync(claudePath(), ['auth', 'status'], { encoding: 'utf8', windowsHide: true });
   let loggedIn = null;
   try {
     loggedIn = JSON.parse(auth.stdout).loggedIn;
   } catch {
-    // jiný výstup: nevíme, pokračuje se
-  }
-  if (loggedIn === false) {
-    throw new Error('Claude Code není přihlášený. Spusť v terminálu „claude auth login“, přihlas se a spusť instalaci znovu.');
+    // jiný výstup: nevíme
   }
   await background();
   await hotkey();
   console.log(`\nHotovo. Otevírám Meroru v Chromu: ${MERI_URL}`);
   console.log('V okně tě provede úvod a na konci Meroru jedním kliknutím nainstaluješ jako aplikaci.');
+  if (loggedIn === false) {
+    console.log('Claude Code ještě není přihlášený: v úvodu v kroku „Propojení s Claudem“ klikni na Přihlásit Clauda (žádný terminál).');
+  }
   if (MAC) spawn('open', ['-a', 'Google Chrome', MERI_URL], { detached: true, stdio: 'ignore' }).unref();
   else if (WIN) spawn('cmd.exe', ['/c', 'start', '', 'chrome', MERI_URL], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
 }

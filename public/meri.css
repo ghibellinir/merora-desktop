@@ -392,3 +392,9 @@ a.button { display: inline-block; text-decoration: none; }
 .welcome .address { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .welcome code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 6px 8px; border-radius: 8px; background: var(--control); border: 1px solid var(--edge); font-size: 13px; line-height: 18px; user-select: all; }
 .welcome a { color: var(--ico); }
+
+/* Přihlášení Clauda (public/claude-login.js) v nastavení › Účet; v úvodu platí .welcome .connected. */
+.settings:not(.welcome) .claude-login .connected { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; font-weight: 600; color: #6fd39a; }
+.settings:not(.welcome) .claude-login .connected svg { flex: none; }
+.claude-login .button { margin-top: 4px; }
+.claude-login .link-button { padding: 0; border: 0; background: none; color: var(--ico); font: inherit; cursor: pointer; text-decoration: underline; }

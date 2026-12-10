@@ -24,7 +24,7 @@ Když tě někdo požádá, ať mu Meroru Desktop nainstaluješ, řiď se část
 
 | Příkaz | Co dělá |
 |---|---|
-| `npm run setup` | celá instalace na Macu i Windows: kontrola Node a Clauda, server na pozadí, klávesa, otevře Meroru v Chromu (`tools/install.mjs`) |
+| `npm run setup` | celá instalace na Macu i Windows: kontrola Node a Clauda (přihlášený být nemusí, přihlásí ho úvod), server na pozadí, klávesa, otevře Meroru v Chromu (`tools/install.mjs`) |
 | `npm start` | server a okno na `http://127.0.0.1:4747` (po instalaci běží na pozadí, druhý se nespustí) |
 | `npm test [-- slovo]` | zkušební sada (`tools/personas.mjs`, lidé v `personas/*.json`): shrnutí a rozhovor nanečisto se skutečným Claudem proti `PRAVIDLA.md`. Pusť ji po každé změně pokynů pro model a před vydáním. |
 | `npm run brief` | shrnutí do `data/brief.json` bez hlasu (`--dry-run` jen vypíše, `-- --sentences` jen nové věty nad uloženými daty) |
@@ -49,6 +49,7 @@ Když Merora hlásí, že propojení vypršelo, uživatel se propojí znovu tla�
 - `public/app.js`: okno (`/`, `/app`). Základ okna je `public/meri.js` (spojení se serverem, smyčka, neuron, hlas, poslech v Chromu, klávesy; poslouchá vždycky jen jedno okno), časová osa `public/timeline.js`, nastavení `public/settings.js`, úvod `public/welcome.js`, texty `public/i18n.js`.
 - `tools/brief.mjs`: sestavení shrnutí a pojistka `problems()` proti osobním údajům na obrazovce.
 - `tools/dialog.mjs`: rozhovor s Meri, rychlá cesta bez modelu (česky přesun slovy, v obou jazycích rozloučení, „vrať to“, zopakování, ano/ne na smazání).
+- `tools/claude-login.mjs` a `public/claude-login.js`: přihlášení Claude Code tlačítkem v okně (úvod, nastavení › Účet), bez terminálu. Uživatel do terminálu nic nepíše (README › Pokyny pro Clauda).
 - `tools/merora.mjs`: propojení s Merorou (OAuth) a volání jejího backendu, `tools/realtime.mjs`: signál o změnách z Merory.
 - `tools/lines.mjs`: řádky plánu dne a jejich přednost, `tools/live.mjs`: živá data bez AI. `tools/pending.mjs`: den, který se teprve načítá (data jiného dne se nikdy neukážou). `tools/zones.mjs`: časová pásma z kalendářů (Outlook píše názvy Windows). `tools/mail.mjs`: pošta z víc schránek dohromady (`inboxOf`), `tools/sources/outlook.mjs`: Outlook přes konektor Microsoft 365, `tools/mail-memory.mjs`: paměť roztříděných mailů pro další schránky (Outlook). Chyby a hlášky pro okno jdou přes `tr()` z `tools/i18n.mjs`, nikdy napevno česky.
 - `tools/sources/`: zdroje (Merora, kalendář, počasí, Gmail) a načítání doplňků (`docs/addons.md`), `tools/settings.mjs`: volby z `~/.meri/settings.json`.

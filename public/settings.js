@@ -3,6 +3,7 @@
 // Změna zdrojů se ukáže po zavření okna: okno se načte znovu, až Meri domluví.
 import { esc, icon, canInstall, install, post } from '/meri.js';
 import { lang, locale, t } from '/i18n.js';
+import { mountClaudeLogin } from '/claude-login.js';
 
 // Řádky zdrojů s přepínači, stejné v nastavení i v úvodu. predpona drží id v dokumentu jedinečná.
 // Chybějící odkaz (kalendář) jde vložit rovnou v řádku, účet (Merora) propojit jedním tlačítkem.
@@ -218,6 +219,8 @@ export function settingsWindow() {
               <a class="button connect" id="account-connect" href="/oauth/start" target="_blank" data-source="merora">${t('connectMerora')}</a>
               <button type="button" class="button secondary" id="account-disconnect" hidden>${t('disconnect')}</button>
             </div>
+            <h3>${t('claudeHeading')}</h3>
+            <div class="claude-login" id="claude-login"></div>
             <h3>${t('aboutYou')}</h3>
             ${languageField('profile-language')}
             <label class="field"><span>${t('salutationLabel')}</span><input id="profile-salutation" maxlength="40" autocomplete="off"></label>
@@ -481,6 +484,7 @@ export function settingsWindow() {
       last = localStorage.getItem(SECTION_STORAGE) ?? 'account';
     } catch {}
     showSection(section ?? last);
+    if (!snapshot.video) mountClaudeLogin($('claude-login'));
     overlay.hidden = false;
     overlay.querySelector('.menu-item[aria-current="true"]')?.focus();
   }

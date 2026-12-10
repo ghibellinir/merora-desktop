@@ -33,6 +33,7 @@ import { pendingDay, waitingMails } from './tools/pending.mjs';
 import { inboxOf, isMail, MAIL_SOURCES } from './tools/mail.mjs';
 import { checkForUpdate, updateInfo, applyUpdate, currentVersion } from './tools/update.mjs';
 import { tr } from './tools/i18n.mjs';
+import { claudeStatus, loginState, sendCode, startLogin } from './tools/claude-login.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const PUBLIC = resolve(ROOT, 'public');
@@ -1320,6 +1321,27 @@ async function api(req, res, pathname) {
     } catch (err) {
       json(res, 200, { ok: false, error: err.message });
     }
+    return true;
+  }
+  // Přihlášení Clauda z okna, bez terminálu (tools/claude-login.mjs). Stav: nainstalovaný, přihlášený, běžící přihlášení.
+  if (pathname === '/api/claude/status' && req.method === 'GET') {
+    json(res, 200, { ...(await claudeStatus()), login: loginState() });
+    return true;
+  }
+  if (pathname === '/api/claude/login' && post) {
+    if (VIDEO) return json(res, 409, { error: 'video' }), true;
+    startLogin((ok) => {
+      console.log(ok ? 'Claude: přihlášení z okna proběhlo.' : 'Claude: přihlášení z okna skončilo bez přihlášení.');
+      if (ok) loadAfterConnecting();
+    });
+    // Chvíli počkat na záložní odkaz, ať ho okno může ukázat hned.
+    for (let i = 0; i < 20 && loginState().running && !loginState().url; i++) await new Promise((r) => setTimeout(r, 250));
+    json(res, 200, loginState());
+    return true;
+  }
+  if (pathname === '/api/claude/code' && post) {
+    const { code } = await readBody(req);
+    json(res, sendCode(code) ? 200 : 409, loginState());
     return true;
   }
   // Odkaz zdroje (tajný odkaz na kalendář) z úvodu nebo nastavení. Ukládá se jen do .env na tomhle počítači.

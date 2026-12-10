@@ -4,6 +4,7 @@
 import { esc, icon, isInstalled, canInstall, install, post } from '/meri.js';
 import { CONNECT_NOTE, waitForConnection, clickOnSource, sourcesHtml, languageField } from '/settings.js';
 import { setLanguage, lang, t } from '/i18n.js';
+import { mountClaudeLogin } from '/claude-login.js';
 
 const onMac = /Mac/i.test(navigator.platform || navigator.userAgent);
 const onWindows = /Win/i.test(navigator.platform || navigator.userAgent);
@@ -134,18 +135,9 @@ export async function welcome({ again = false } = {}) {
       title: () => t('welcomeClaudeTitle'),
       body: () => `
         <p>${t('welcomeClaude')}</p>
-        <button type="button" class="button" id="welcome-claude">${t('tryClaude')}</button>
-        <p class="caption" id="welcome-claude-note" role="status"></p>`,
-      onAny: () => {
-        $('welcome-claude').addEventListener('click', async () => {
-          const caption = $('welcome-claude-note');
-          caption.className = 'caption';
-          caption.textContent = t('trying');
-          const { data } = await post('/api/claude');
-          caption.className = data.ok ? 'caption done' : 'caption warning';
-          caption.textContent = data.ok ? t('claudeWorks') : t('claudeFailed');
-        });
-      },
+        <div class="claude-login" id="welcome-claude"></div>`,
+      // Přihlášení Clauda tlačítkem, bez terminálu, a po přihlášení rovnou zkouška (public/claude-login.js).
+      onAny: () => mountClaudeLogin($('welcome-claude'), { test: true }),
     },
     {
       title: () => t('welcomeMeroraTitle'),

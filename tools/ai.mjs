@@ -1,7 +1,7 @@
 // Volání Claude Code bez interakce. Jde to z limitů plánu, klíč není potřeba.
 // Vestavěné nástroje jsou vypnuté a služby se povolují výslovně pro každý dotaz.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { tr } from './i18n.mjs';
@@ -12,6 +12,22 @@ const WORK_DIR = join(homedir(), '.meri'); // mimo repa, ať se nenačítají ci
 // launchd (tools/install.mjs) a nativní instalace dává Clauda do ~/.local/bin, které v ní být nemusí.
 // Na Windows se hledá claude.exe (nativní instalace v %USERPROFILE%\\.local\\bin, nebo balíček z npm), protože
 // claude.cmd z npm Node bez shellu spustit nesmí a se shellem by se rozbily uvozovky v argumentech.
+// winget (`winget install Anthropic.ClaudeCode`, tak ho instaluje i Claude z aplikace Claude) dává odkaz do
+// %LOCALAPPDATA%\\Microsoft\\WinGet\\Links. Terminál, ze kterého se instalovalo, i server puštěný z něj mají
+// starou PATH bez té složky (Riccardo 10. 12. ve Windows: „'claude' is not recognized“), proto se hledá i tam.
+// Bez odkazu v Links (vypnuté odkazy, starší winget) leží claude.exe ve složce balíčku: tam ho 10. 12. 2026 spustil
+// Claude u Riccarda na Windows (WinGet\Packages\Anthropic.ClaudeCode_<zdroj>\claude.exe).
+function wingetPackages(name) {
+  const dir = join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'WinGet', 'Packages');
+  try {
+    return readdirSync(dir)
+      .filter((d) => d.startsWith('Anthropic.ClaudeCode'))
+      .map((d) => join(dir, d, name));
+  } catch {
+    return [];
+  }
+}
+
 export function claudePath() {
   if (process.env.MERI_CLAUDE) return process.env.MERI_CLAUDE;
   const win = process.platform === 'win32';
@@ -20,7 +36,12 @@ export function claudePath() {
     ...(process.env.PATH ?? '').split(delimiter).filter(Boolean).map((d) => join(d, name)),
     join(homedir(), '.local', 'bin', name),
     ...(win
-      ? [join(process.env.APPDATA ?? '', 'npm', 'node_modules', '@anthropic-ai', 'claude-code', 'bin', name)]
+      ? [
+          join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'WinGet', 'Links', name),
+          ...wingetPackages(name),
+          join(process.env.ProgramFiles ?? 'C:\\Program Files', 'WinGet', 'Links', name),
+          join(process.env.APPDATA ?? '', 'npm', 'node_modules', '@anthropic-ai', 'claude-code', 'bin', name),
+        ]
       : [join(homedir(), '.claude', 'local', name), '/opt/homebrew/bin/claude', '/usr/local/bin/claude']),
   ];
   return candidates.find((k) => existsSync(k)) ?? name;

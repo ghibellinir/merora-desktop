@@ -7,20 +7,22 @@ Merora na počítači. Každé ráno ti Meri, neuron z Merory, projde připomín
 ## Co potřebuješ
 
 - Mac nebo Windows a Google Chrome.
-- Claude s předplatným (Pro nebo vyšší) a [Claude Code](https://claude.com/claude-code), do kterého se jednou přihlásíš. S Claudem zdarma to nejde.
+- Claude s předplatným (Pro nebo vyšší) a aplikace [Claude](https://claude.com/download). S Claudem zdarma to nejde. Claude Code, přes který Meri přemýšlí, ti Claude doinstaluje a přihlásíš ho jedním kliknutím v okně Merory.
 - Nepovinné: účet **Merora** (Meri čte tvoje připomínky, s Merora Pro je i mění; propojení se potvrzuje v appce Merora 1.3.0 nebo novější) a účet u **ElevenLabs** (Meri mluví nahlas, jinak jen píše).
 
 ## Instalace
 
-**Nejjednodušší je říct to Claudovi.** Otevři Terminál (na Windows PowerShell), napiš `claude` a do Claude Code napiš následující větu. Ne do chatu na claude.ai ani v aplikaci Claude, ten do tvého počítače nevidí.
+**Řekni to Claudovi, terminál nepotřebuješ.** V aplikaci Claude přepni nahoře na **Code** a napiš následující větu. Do obyčejného chatu (na claude.ai nebo v aplikaci) to nejde, ten do tvého počítače nevidí. Když se Claude zeptá, jestli smí spustit příkaz, povol mu to; na Windows se při instalaci Node.js objeví okno **Chcete povolit…?**, klikni na **Ano**.
 
 > Nainstaluj mi Merora Desktop z https://github.com/ghibellinir/merora-desktop
 
-Claude stáhne repo, doinstaluje, co chybí, a spustí instalaci (pokyny pro něj jsou dole v části Pokyny pro Clauda). Ručně: nainstaluj [Node.js](https://nodejs.org) 20 nebo novější, stáhni repo a v jeho složce spusť `npm run setup`.
+Claude stáhne repo, doinstaluje, co chybí (Node.js a Claude Code), a spustí instalaci (pokyny pro něj jsou dole v části Pokyny pro Clauda). Ručně: nainstaluj [Node.js](https://nodejs.org) 20 nebo novější a [Claude Code](https://claude.com/claude-code), stáhni repo a v jeho složce spusť `npm run setup`.
 
-Instalace pustí Merora Desktop na pozadí, nastaví klávesu pro mikrofon odkudkoli a otevře Meroru v Chromu. Tam tě provede úvod: jazyk (předvyplněný podle prohlížeče), jak ti má říkat, město pro počasí, zkouška Clauda, propojení Merory, zdroje, hlas a nakonec tlačítko **Nainstalovat Meroru jako aplikaci** (vlastní ikona v Docku nebo na hlavním panelu). Při prvním poslechu se Chrome zeptá na mikrofon.
+Instalace pustí Merora Desktop na pozadí, nastaví klávesu pro mikrofon odkudkoli a otevře Meroru v Chromu. Tam tě provede úvod: jazyk (předvyplněný podle prohlížeče), jak ti má říkat, město pro počasí, přihlášení Clauda, propojení Merory, zdroje, hlas a nakonec tlačítko **Nainstalovat Meroru jako aplikaci** (vlastní ikona v Docku nebo na hlavním panelu). Při prvním poslechu se Chrome zeptá na mikrofon.
 
-**Nový Mac:** po přenosu dat (Průvodce přenosem dat) nebývá Claude Code přihlášený a klávesa ⌥M zůstane postavená pro starý procesor. Meri pak hlásí „Claude Code není přihlášený“. V Terminálu spusť `claude auth login`, přihlas se a ve složce Merora Desktop spusť `npm run hotkey`.
+**Přihlášení Clauda** je tlačítko **Přihlásit Clauda** v úvodu (krok Propojení s Claudem) a v nastavení › Účet. Merora sama spustí přihlášení Claude Code a otevře prohlížeč se stránkou Clauda: přihlas se stejným účtem jako v aplikaci Claude a klikni na **Authorize**. Okno to pozná samo („Claude je přihlášený“) a v úvodu hned vyzkouší jeden krátký dotaz. Když se prohlížeč neotevře, je pod tím odkaz na přihlášení a pole na kód, který ta stránka po Authorize ukáže. Když prohlížeč nabídne „Open Claude“ nebo výběr aplikace, zavři to a přihlas se e-mailem.
+
+**Nový Mac:** po přenosu dat (Průvodce přenosem dat) nebývá Claude Code přihlášený a klávesa ⌥M zůstane postavená pro starý procesor. Meri pak hlásí „Claude Code není přihlášený“. Přihlas ho v nastavení › Účet tlačítkem **Přihlásit Clauda** a klávesu přestav příkazem `npm run hotkey` ve složce Merora Desktop (stačí o to požádat Clauda v Code).
 
 ## Propojení
 
@@ -107,10 +109,12 @@ Každá změna (přesun, nová, smazaná) se hned ukáže v okně v plánu dne, 
 
 Když tě uživatel požádá o instalaci Merora Desktop:
 
-1. Zjisti systém a zkontroluj `node --version` (potřeba je 20 nebo novější). Když Node chybí, nainstaluj ho: Mac `brew install node` (bez Homebrew mu dej odkaz na instalátor z nodejs.org), Windows `winget install OpenJS.NodeJS.LTS`. Zkontroluj, že má Google Chrome.
+Uživatel do terminálu nic nepíše, ani ho tam neposílej: všechny příkazy spouštíš ty a jemu řekneš jen, co má kliknout (povolit příkaz, na Windows **Ano** v okně Chcete povolit…). Přihlášení Clauda dělá on sám tlačítkem v okně Merory, ne v terminálu.
+
+1. Zjisti systém a zkontroluj `node --version` (potřeba je 20 nebo novější). Když Node chybí, nainstaluj ho: Mac `brew install node` (bez Homebrew stáhni instalátor .pkg z nodejs.org a otevři ho, uživatel jen projde okno a zadá heslo k Macu), Windows `winget install -e --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements` (předem mu řekni, že Windows se zeptá Chcete povolit… a má kliknout Ano). Zkontroluj, že má Google Chrome. Meri potřebuje i příkaz `claude` (Claude Code, aplikace Claude nestačí): když chybí, nainstaluj ho (Mac `curl -fsSL https://claude.ai/install.sh | bash`, Windows `winget install -e --id Anthropic.ClaudeCode --accept-package-agreements --accept-source-agreements`). Přihlašovat ho nemusíš, instalace bez přihlášení projde. Na Windows má tvůj terminál po instalaci přes winget pořád starou PATH, takže `node`, `npm` ani `claude` v něm nejsou: obnov ji, než budeš pokračovat (`$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`).
 2. Stáhni repo do jeho domovské složky: `git clone https://github.com/ghibellinir/merora-desktop ~/merora-desktop`. Bez gitu stáhni a rozbal `https://github.com/ghibellinir/merora-desktop/archive/refs/heads/main.zip`.
-3. Ve složce merora-desktop spusť `npm run setup` a počkej, až otevře Chrome.
-4. Řekni mu, ať v Chromu projde úvod. Meroru propojí v úvodu tlačítkem Propojit s účtem Merora (QR kód, potvrzení v telefonu), Gmail v Claudovi (Customize › Connectors), kalendář a klíč ElevenLabs vloží sám v úvodu. Klíče, hesla a odkazy nikam neopisuj, nevkládej je za něj a nevypisuj je.
+3. Ve složce merora-desktop spusť `npm run setup` a počkej, až otevře Chrome. Na Windows v PowerShellu, kde `npm` hlásí, že spouštění skriptů je zakázané, použij `npm.cmd run setup`.
+4. Řekni mu, ať v Chromu projde úvod. V kroku Propojení s Claudem klikne na **Přihlásit Clauda**, v prohlížeči se přihlásí svým účtem Claude a klikne na **Authorize** (když prohlížeč nabídne Open Claude nebo výběr aplikace, ať to zavře a přihlásí se e-mailem). Meroru propojí v úvodu tlačítkem Propojit s účtem Merora (QR kód, potvrzení v telefonu), Gmail v Claudovi (Customize › Connectors), kalendář a klíč ElevenLabs vloží sám v úvodu. Klíče, hesla a odkazy nikam neopisuj, nevkládej je za něj a nevypisuj je.
 5. Když instalace hlásí chybu, přečti `~/.meri/server.log` a oprav jen to, co se týká instalace.
 
 ## Pro vývojáře
@@ -120,7 +124,7 @@ Když tě uživatel požádá o instalaci Merora Desktop:
 | Příkaz | Co dělá |
 |---|---|
 | `npm start` | server a okno na `http://127.0.0.1:4747` (po instalaci běží na pozadí, druhý se nespustí) |
-| `npm run setup` | kontrola Node a Clauda (i že je přihlášený), server na pozadí, klávesa, otevře Meroru v Chromu |
+| `npm run setup` | kontrola Node a Clauda, server na pozadí, klávesa, otevře Meroru v Chromu (Clauda přihlásí úvod v okně) |
 | `npm test` | zkušební sada: vymyšlení lidé ze složky `personas/`, shrnutí a rozhovor nanečisto proti pravidlům (`PRAVIDLA.md`), jen limity Clauda |
 | `npm run background` | jen server na pozadí (Mac launchd `app.merora.meri`, Windows složka Po spuštění s hlídačem `tools/watchdog.mjs`), `-- --uninstall` odinstaluje |
 | `npm run hotkey` | jen klávesa pro mikrofon (Mac ⌥M přes `tools/hotkey.swift`, potřebuje Command Line Tools, na Apple čipu se staví vždycky nativně, i když Node běží přes Rosettu; Windows Alt+M přes `tools/hotkey-windows.ps1`), `-- --uninstall` odinstaluje |
